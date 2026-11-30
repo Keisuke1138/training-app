@@ -84,6 +84,24 @@ export const POSES = {
     b: { head: [174, 86], shoulder: [162, 110], elbow: [170, 138], hand: [176, 112], hip: [132, 152], knee: [174, 156],
       foot: [150, 188], toe: [166, 190] },
   },
+  hipLift: {
+    motion: 'rep', anchor: 'hip', view: 'floor', cues: ['お尻を持ち上げる', 'ゆっくり下ろす'],
+    a: { head: [72, 182], shoulder: [100, 182], elbow: [120, 186], hand: [144, 188], hip: [150, 184], knee: [190, 150],
+      foot: [218, 188], toe: [234, 190] },
+    b: { head: [72, 182], shoulder: [100, 182], elbow: [120, 186], hand: [144, 188], hip: [152, 160], knee: [192, 146],
+      foot: [218, 188], toe: [234, 190] },
+  },
+  calfRaise: {
+    motion: 'rep', anchor: 'feet', view: 'stand', cues: ['かかとを上げる', 'ゆっくり下ろす'],
+    a: { ...STAND },
+    b: { head: [150, 29], shoulder: [150, 57], elbow: [153, 86], hand: [158, 113], hip: [150, 105], knee: [151, 143],
+      foot: [150, 179], toe: [166, 190] },
+  },
+  bandTriceps: {
+    motion: 'rep', anchor: 'feet', view: 'stand', cues: ['肘を伸ばす', 'ゆっくり曲げる'],
+    a: { ...STAND, elbow: [156, 38], hand: [138, 50] },
+    b: { ...STAND, elbow: [153, 38], hand: [152, 10] },
+  },
   run: {
     motion: 'cycle', anchor: 'feet', view: 'stand', period: 0.7, cues: ['一定のペースで', '一定のペースで'],
     a: { head: [160, 36], shoulder: [156, 64], hip: [150, 112],
@@ -104,7 +122,31 @@ export const POSES = {
   },
 }
 
+// Which muscle groups each movement works: primary (main target) and secondary (assisting).
+export const POSE_MUSCLES = {
+  pushup: { primary: ['chest', 'triceps'], secondary: ['shoulders', 'abs'] },
+  squat: { primary: ['quads', 'glutes'], secondary: ['hamstrings'] },
+  lunge: { primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'] },
+  crunch: { primary: ['abs'], secondary: [] },
+  backExtension: { primary: ['lowerBack'], secondary: ['glutes', 'hamstrings'] },
+  plank: { primary: ['abs'], secondary: ['shoulders', 'lowerBack'] },
+  stretch: { primary: [], secondary: ['hamstrings', 'lowerBack'] },
+  bandRow: { primary: ['lats'], secondary: ['biceps', 'shoulders'] },
+  bandChestPress: { primary: ['chest'], secondary: ['triceps', 'shoulders'] },
+  bandShoulderPress: { primary: ['shoulders'], secondary: ['triceps'] },
+  bandCurl: { primary: ['biceps'], secondary: [] },
+  bandSquat: { primary: ['quads', 'glutes'], secondary: ['hamstrings'] },
+  hipLift: { primary: ['glutes'], secondary: ['hamstrings', 'lowerBack'] },
+  calfRaise: { primary: ['calves'], secondary: [] },
+  bandTriceps: { primary: ['triceps'], secondary: [] },
+  run: { primary: ['cardio'], secondary: ['quads', 'hamstrings', 'calves'] },
+  walk: { primary: ['cardio'], secondary: ['quads', 'calves'] },
+}
+
 export const VIEWS = {
-  stand: { pos: [1.3, 1.25, 4.5], look: [0.1, 0.95, 0] },
+  stand: { pos: [1.3, 1.3, 4.9], look: [0.1, 1.02, 0] },
   floor: { pos: [0.75, 0.95, 4.2], look: [0, 0.55, 0] },
+  // Standing figure seen from the front-right and from the back-right, for the body-part chooser.
+  front: { pos: [3.6, 1.3, 2.6], look: [0, 0.95, 0] },
+  back: { pos: [-3.6, 1.3, 2.6], look: [0, 0.95, 0] },
 }

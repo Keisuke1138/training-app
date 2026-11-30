@@ -6,6 +6,43 @@ const HAND_LIFT = 0.07
 const ELBOW_LIFT = 0.06
 const SIDES = ['Left', 'Right']
 
+// Where each muscle group sits on the body, in the rest pose (model facing +x):
+// a point "at" of the way from bone "from" to bone "to", pushed "front" metres forward (negative = backward),
+// "up" metres upward. "pair: true" uses the Left/Right bones; otherwise a "side" value places one point on
+// each side of the centre line.
+export const MUSCLE_ANCHORS = {
+  chest: { from: 'Spine2', to: 'Neck', at: 0.25, front: 0.13, side: 0.09 },
+  shoulders: { pair: true, from: 'Arm', to: 'ForeArm', at: 0.05, up: 0.05 },
+  biceps: { pair: true, from: 'Arm', to: 'ForeArm', at: 0.55, front: 0.05 },
+  triceps: { pair: true, from: 'Arm', to: 'ForeArm', at: 0.5, front: -0.05 },
+  lats: { from: 'Spine1', to: 'Spine2', at: 0.6, front: -0.11, side: 0.12 },
+  lowerBack: { from: 'Hips', to: 'Spine', at: 0.9, front: -0.1, side: 0.05 },
+  abs: { from: 'Spine', to: 'Spine1', at: 0.2, front: 0.12, side: 0.05 },
+  glutes: { from: 'Hips', to: 'Spine', at: -0.5, front: -0.12, side: 0.09 },
+  quads: { pair: true, from: 'UpLeg', to: 'Leg', at: 0.45, front: 0.08 },
+  hamstrings: { pair: true, from: 'UpLeg', to: 'Leg', at: 0.5, front: -0.08 },
+  calves: { pair: true, from: 'Leg', to: 'Foot', at: 0.3, front: -0.06 },
+  cardio: { from: 'Spine2', to: 'Neck', at: 0.1, front: 0.13 },
+}
+
+const BODY_COLOR = 0x3b8ff5
+const JOINT_COLOR = 0x1d4ed8
+
+function glowTexture() {
+  const size = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  g.addColorStop(0, 'rgba(255, 90, 70, 1)')
+  g.addColorStop(0.35, 'rgba(255, 40, 40, 0.75)')
+  g.addColorStop(1, 'rgba(255, 0, 0, 0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  return new THREE.CanvasTexture(canvas)
+}
+
 const world = (p) => new THREE.Vector3((p[0] - 150) / 100, (196 - p[1]) / 100, 0)
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
 
@@ -72,6 +109,12 @@ export async function createTrainer({ container, modelUrl }) {
     if (o.isMesh) {
       o.castShadow = true
       o.frustumCulled = false
+      // Blue mannequin: lighter body, darker joints.
+      const isJoint = /joint/i.test(o.material.name)
+      o.material = o.material.clone()
+      o.material.color.setHex(isJoint ? JOINT_COLOR : BODY_COLOR)
+      o.material.metalness = 0
+      o.material.roughness = 0.55
     }
   })
   scene.updateMatrixWorld(true)
@@ -116,6 +159,49 @@ export async function createTrainer({ container, modelUrl }) {
   scene.updateMatrixWorld(true)
   const toeRestY = midpoint(B.LeftToeBase, B.RightToeBase).y
   const hipRestY = position(B.Hips).y
+
+  // Muscle markers: glowing sprites that follow their bone. Positions are fixed in the rest pose.
+  const texture = glowTexture()
+  const markers = {}
+  for (const [muscle, anchor] of Object.entries(MUSCLE_ANCHORS)) {
+    markers[muscle] = []
+    const sides = anchor.pair ? SIDES : ['']
+    for (const side of sides) {
+      const from = B[side + anchor.from]
+      const to = B[side + anchor.to]
+      const base = position(from).lerp(position(to), anchor.at)
+      base.x += anchor.front ?? 0
+      base.y += anchor.up ?? 0
+      const offsets = !anchor.pair && anchor.side ? [-anchor.side, anchor.side] : [0]
+      for (const dz of offsets) {
+        const point = base.clone()
+        point.z += dz
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: texture, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+        }))
+        sprite.visible = false
+        sprite.renderOrder = 10
+        scene.add(sprite)
+        markers[muscle].push({ sprite, bone: from, local: from.worldToLocal(point.clone()) })
+      }
+    }
+  }
+
+  // Show the given muscles: primary ones large and bright, secondary ones smaller and dimmer, all pulsing.
+  function showMuscles(primary, secondary, timeSec) {
+    const pulse = 0.5 + 0.5 * Math.sin(timeSec * Math.PI * 2 * 1.1)
+    for (const [muscle, list] of Object.entries(markers)) {
+      const level = primary.includes(muscle) ? 1 : secondary.includes(muscle) ? 0.5 : 0
+      for (const m of list) {
+        m.sprite.visible = level > 0
+        if (!level) continue
+        m.bone.updateWorldMatrix(true, false)
+        m.sprite.position.copy(m.bone.localToWorld(m.local.clone()))
+        m.sprite.scale.setScalar(level === 1 ? 0.26 + 0.05 * pulse : 0.17 + 0.03 * pulse)
+        m.sprite.material.opacity = level === 1 ? 0.55 + 0.45 * pulse : 0.3 + 0.3 * pulse
+      }
+    }
+  }
 
   function applyPose(def, t) {
     for (const r of rest) {
@@ -175,12 +261,15 @@ export async function createTrainer({ container, modelUrl }) {
     camera.updateProjectionMatrix()
   }
 
-  function draw(key, t) {
+  // highlight: { primary: string[], secondary: string[] } muscle keys to mark; viewName: override the camera preset.
+  // timeSec drives the pulse; pass a fixed value for a still image.
+  function draw(key, t, highlight, viewName, timeSec = performance.now() / 1000) {
     const def = POSES[key]
-    const view = VIEWS[def.view]
+    const view = VIEWS[viewName ?? def.view]
     camera.position.set(...view.pos)
     camera.lookAt(...view.look)
     applyPose(def, t)
+    showMuscles(highlight?.primary ?? [], highlight?.secondary ?? [], timeSec)
     renderer.render(scene, camera)
   }
 
