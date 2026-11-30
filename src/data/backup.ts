@@ -1,19 +1,24 @@
 import { db } from '../db/db'
-import type { BodyLog, Exercise, SetRecord, Settings, Workout } from '../domain/types'
+import type { BodyLog, Exercise, PoseKey, Routine, ScheduleEntry, SetRecord, Settings, Workout } from '../domain/types'
+import { POSE_KEY_BY_SEED_NAME } from '../domain/presets'
 import { validateSetValues, validateWeightKg } from '../domain/validation'
 import { DATE_KEY } from './body'
 import { getSettings, SETTING_KEYS, validateSetting } from './settings'
 
 export interface BackupFile {
-  version: 1
+  version: 2
   exportedAt: string
   exercises: Exercise[]
   workouts: Array<Workout & { sets: Array<Omit<SetRecord, 'workoutId'> & { exerciseName: string }> }>
   bodyLogs: BodyLog[]
+  routines: Routine[]
+  schedule: ScheduleEntry[]
   settings: Partial<Settings>
 }
 
 interface ParsedBackup {
+  routines: Routine[]
+  schedule: ScheduleEntry[]
   exercises: Exercise[]
   workouts: Workout[]
   sets: SetRecord[]
@@ -22,13 +27,15 @@ interface ParsedBackup {
 }
 
 export async function exportData(now: Date = new Date()): Promise<BackupFile> {
-  const [exercises, workouts, sets, bodyLogs, allSettings, settingRows] = await Promise.all([
+  const [exercises, workouts, sets, bodyLogs, allSettings, settingRows, routines, schedule] = await Promise.all([
     db.exercises.toArray(),
     db.workouts.orderBy('startedAt').toArray(),
     db.sets.toArray(),
     db.bodyLogs.orderBy('date').toArray(),
     getSettings(),
     db.settings.toArray(),
+    db.routines.toArray(),
+    db.schedule.toArray(),
   ])
   const names = new Map(exercises.map((e) => [e.id, e.name]))
   const storedKeys = new Set(settingRows.map((r) => r.key))
@@ -37,7 +44,7 @@ export async function exportData(now: Date = new Date()): Promise<BackupFile> {
     if (storedKeys.has(key)) settings[key] = allSettings[key]
   }
   return {
-    version: 1,
+    version: 2,
     exportedAt: now.toISOString(),
     exercises,
     workouts: workouts.map((w) => ({
@@ -48,6 +55,8 @@ export async function exportData(now: Date = new Date()): Promise<BackupFile> {
         .map(({ workoutId: _workoutId, ...rest }) => ({ ...rest, exerciseName: names.get(rest.exerciseId) ?? '' })),
     })),
     bodyLogs,
+    routines,
+    schedule,
     settings: settings as Partial<Settings>,
   }
 }
@@ -69,7 +78,7 @@ function parseBackup(jsonText: string): ParsedBackup {
   } catch {
     return fail('JSON として読めません')
   }
-  if (!isObject(raw) || raw.version !== 1) return fail('対応していない形式です')
+  if (!isObject(raw) || raw.version !== 1 && raw.version !== 2) return fail('対応していない形式です')
   const { exercises: rawExercises, workouts: rawWorkouts, bodyLogs: rawBodyLogs, settings: rawSettings } = raw
   if (!Array.isArray(rawExercises) || !Array.isArray(rawWorkouts) || !Array.isArray(rawBodyLogs) ||
     !isObject(rawSettings)) {
@@ -88,9 +97,42 @@ function parseBackup(jsonText: string): ParsedBackup {
       !TYPES.includes(e.type as string) || typeof e.archived !== 'boolean') {
       return fail('種目のデータが不正です')
     }
-    return { id: claim(e.id), name: e.name, category: e.category, type: e.type, archived: e.archived } as Exercise
+    if (e.poseKey !== undefined && !Object.values(POSE_KEY_BY_SEED_NAME).includes(e.poseKey as PoseKey)) {
+      return fail('姿勢のデータが不正です')
+    }
+    return { id: claim(e.id), name: e.name, category: e.category, type: e.type, archived: e.archived,
+      ...(e.poseKey === undefined ? {} : { poseKey: e.poseKey }) } as Exercise
   })
   const exerciseById = new Map(exercises.map((e) => [e.id, e]))
+
+  const routines: Routine[] = []
+  const schedule: ScheduleEntry[] = []
+  if (raw.version === 2) {
+    if (!Array.isArray(raw.routines) || !Array.isArray(raw.schedule)) return fail('必要な項目がありません')
+    for (const r of raw.routines) {
+      if (!isObject(r) || !isString(r.name) || !r.name.trim() || !Array.isArray(r.items)) {
+        return fail('メニューのデータが不正です')
+      }
+      const items = r.items.map((item: unknown) => {
+        if (!isObject(item) || !isString(item.exerciseId) || !Number.isInteger(item.sets) ||
+          (item.sets as number) < 1) return fail('メニューの項目が不正です')
+        const exercise = exerciseById.get(item.exerciseId)
+        if (!exercise) return fail('存在しない種目です')
+        const values = { reps: item.reps, durationSec: item.durationSec, distanceKm: item.distanceKm }
+        if (validateSetValues(exercise.type, values as never)) return fail('目標値が不正です')
+        return { exerciseId: item.exerciseId, sets: item.sets, ...Object.fromEntries(
+          Object.entries(values).filter(([, value]) => value !== undefined),
+        ) } as Routine['items'][number]
+      })
+      routines.push({ id: claim(r.id), name: r.name, items })
+    }
+    for (const entry of raw.schedule) {
+      if (!isObject(entry) || !Number.isInteger(entry.weekday) || (entry.weekday as number) < 0 ||
+        (entry.weekday as number) > 6 || !routines.some((r) => r.id === entry.routineId) ||
+        schedule.some((e) => e.weekday === entry.weekday)) return fail('スケジュールが不正です')
+      schedule.push({ weekday: entry.weekday as number, routineId: entry.routineId as string })
+    }
+  }
 
   const workouts: Workout[] = []
   const sets: SetRecord[] = []
@@ -100,7 +142,11 @@ function parseBackup(jsonText: string): ParsedBackup {
       return fail('ワークアウトのデータが不正です')
     }
     const workoutId = claim(w.id)
-    workouts.push({ id: workoutId, startedAt: w.startedAt, endedAt: w.endedAt as number | null, note: w.note })
+    if (w.routineId !== undefined && !routines.some((r) => r.id === w.routineId)) {
+      return fail('存在しないメニューです')
+    }
+    workouts.push({ id: workoutId, startedAt: w.startedAt, endedAt: w.endedAt as number | null, note: w.note,
+      ...(w.routineId === undefined ? {} : { routineId: w.routineId as string }) })
     for (const s of w.sets) {
       if (!isObject(s) || !isNumber(s.order)) return fail('セットのデータが不正です')
       const exercise = exerciseById.get(s.exerciseId as string)
@@ -135,18 +181,20 @@ function parseBackup(jsonText: string): ParsedBackup {
     settings.push({ key, value })
   }
 
-  return { exercises, workouts, sets, bodyLogs, settings }
+  return { exercises, workouts, sets, bodyLogs, settings, routines, schedule }
 }
 
 export async function importData(jsonText: string): Promise<void> {
   const parsed = parseBackup(jsonText)
-  await db.transaction('rw', [db.exercises, db.workouts, db.sets, db.bodyLogs, db.settings], async () => {
+  await db.transaction('rw', [db.exercises, db.workouts, db.sets, db.bodyLogs, db.settings, db.routines, db.schedule], async () => {
     await Promise.all([db.exercises.clear(), db.workouts.clear(), db.sets.clear(), db.bodyLogs.clear(),
-      db.settings.clear()])
+      db.settings.clear(), db.routines.clear(), db.schedule.clear()])
     await db.exercises.bulkAdd(parsed.exercises)
     await db.workouts.bulkAdd(parsed.workouts)
     await db.sets.bulkAdd(parsed.sets)
     await db.bodyLogs.bulkAdd(parsed.bodyLogs)
     await db.settings.bulkAdd(parsed.settings)
+    await db.routines.bulkAdd(parsed.routines)
+    await db.schedule.bulkAdd(parsed.schedule)
   })
 }

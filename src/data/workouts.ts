@@ -15,11 +15,12 @@ export async function getActiveWorkout(): Promise<Workout | undefined> {
   return db.workouts.filter((w) => w.endedAt === null).first()
 }
 
-export async function startWorkout(now: number = Date.now()): Promise<Workout> {
+export async function startWorkout(now: number = Date.now(), routineId?: string): Promise<Workout> {
   return db.transaction('rw', db.workouts, async () => {
     const active = await getActiveWorkout()
     if (active) return active
-    const workout: Workout = { id: crypto.randomUUID(), startedAt: now, endedAt: null, note: '' }
+    const workout: Workout = { id: crypto.randomUUID(), startedAt: now, endedAt: null, note: '',
+      ...(routineId === undefined ? {} : { routineId }) }
     await db.workouts.add(workout)
     return workout
   })

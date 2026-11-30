@@ -7,6 +7,7 @@ export interface Exercise {
   category: ExerciseCategory
   type: ExerciseType
   archived: boolean
+  poseKey?: PoseKey
 }
 
 export interface Workout {
@@ -14,6 +15,7 @@ export interface Workout {
   startedAt: number
   endedAt: number | null
   note: string
+  routineId?: string
 }
 
 export interface SetValues {
@@ -58,3 +60,26 @@ export const TYPE_LABELS: Record<ExerciseType, string> = {
   distance: '距離×時間',
   duration: '時間',
 }
+
+export type PoseKey = 'pushup' | 'squat' | 'lunge' | 'crunch' | 'backExtension' | 'plank' | 'stretch' | 'bandRow'
+  | 'bandChestPress' | 'bandShoulderPress' | 'bandCurl' | 'bandSquat' | 'run' | 'walk'
+
+export interface RoutineItem {
+  exerciseId: string
+  sets: number
+  reps?: number
+  durationSec?: number
+  distanceKm?: number
+}
+
+export interface Routine {
+  id: string
+  name: string
+  items: RoutineItem[]
+}
+
+export interface ScheduleEntry {
+  weekday: number
+  routineId: string
+}
+

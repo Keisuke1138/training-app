@@ -1,4 +1,5 @@
 import type { Exercise, ExerciseCategory, ExerciseType } from '../domain/types'
+import { POSE_KEY_BY_SEED_NAME } from '../domain/presets'
 import { db } from './db'
 
 const SEED: Array<[string, ExerciseCategory, ExerciseType]> = [
@@ -27,7 +28,9 @@ export async function ensureSeeded(): Promise<void> {
       category,
       type,
       archived: false,
+      poseKey: POSE_KEY_BY_SEED_NAME[name],
     }))
     await db.exercises.bulkAdd(rows)
   })
 }
+

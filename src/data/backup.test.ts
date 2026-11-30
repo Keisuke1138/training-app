@@ -36,7 +36,7 @@ async function fill() {
 test('エクスポートはセットをワークアウトの中に入れ、種目名を添える', async () => {
   await fill()
   const file = await exportData(new Date('2026-11-30T10:00:00Z'))
-  expect(file.version).toBe(1)
+  expect(file.version).toBe(2)
   expect(file.exportedAt).toBe('2026-11-30T10:00:00.000Z')
   expect(file.exercises).toHaveLength(2)
   const finished = file.workouts.find((w) => w.endedAt === 5000)!
@@ -70,7 +70,7 @@ test('インポートは既存データを置き換える', async () => {
 describe('不正なファイルではデータが変わらない', () => {
   const cases: Array<[string, (file: any) => unknown]> = [
     ['JSON ではない', () => 'これはJSONではない'],
-    ['version が違う', (f) => ({ ...f, version: 2 })],
+    ['version が違う', (f) => ({ ...f, version: 3 })],
     ['exercises がない', (f) => ({ ...f, exercises: undefined })],
     ['種目のタイプが不正', (f) => ({ ...f, exercises: [{ ...f.exercises[0], type: 'weight' }] })],
     ['セットが存在しない種目を指す', (f) => ({
