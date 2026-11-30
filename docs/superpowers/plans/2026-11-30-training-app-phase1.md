@@ -1421,16 +1421,11 @@ async function fill() {
   await addSet(w.id, pushup.id, { reps: 10, load: '赤' })
   await addSet(w.id, run.id, { distanceKm: 3, durationSec: 1200, speedKmh: 9 })
   await finishWorkout(w.id, 5000)
-  await updateNoteless()
+  const active = await startWorkout(9000)
+  await addSet(active.id, pushup.id, { reps: 5 })
   await saveBodyLog('2026-11-30', 72.4)
   await setSetting('targetWeightKg', 68)
   await setSetting('restTimerSec', 90)
-}
-
-async function updateNoteless() {
-  const active = await startWorkout(9000)
-  const ex = (await db.exercises.toArray())[0]
-  await addSet(active.id, ex.id, { reps: 5 })
 }
 
 test('エクスポートはセットをワークアウトの中に入れ、種目名を添える', async () => {
