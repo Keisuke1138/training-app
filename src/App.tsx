@@ -1,3 +1,4 @@
+import StatsPage from './features/stats/StatsPage'
 import PlanPage from './features/plan/PlanPage'
 import RoutineEditPage from './features/plan/RoutineEditPage'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -21,6 +22,7 @@ function Layout() {
       <Route path="/focus" element={<FocusPage />} />
       <Route path="/plan/routines/:id" element={<RoutineEditPage />} />
       <Route path="/session" element={<SessionPage />} />
+      <Route path="/stats" element={<StatsPage />} />
       <Route path="/history" element={<HistoryPage />} />
       <Route path="/history/:workoutId" element={<WorkoutDetailPage />} />
       <Route path="/exercises" element={<ExercisesPage />} />

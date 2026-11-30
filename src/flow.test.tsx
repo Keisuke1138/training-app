@@ -31,7 +31,8 @@ test('記録→終了→履歴に表示→次回は前回の値が初期値に�
 
   await logPushups(user, ['10', '8'])
 
-  await user.click(screen.getByRole('link', { name: '履歴' }))
+  await user.click(screen.getByRole('link', { name: '記録' }))
+  await user.click(screen.getByRole('link', { name: '一覧' }))
   const row = await screen.findByRole('link', { name: /1種目/ })
   await user.click(row)
   expect(await screen.findByText('10回')).toBeInTheDocument()
@@ -55,6 +56,7 @@ test('セットなしで終了すると履歴に残らない', async () => {
   await user.click(await screen.findByRole('button', { name: 'メニューなしで記録' }))
   await user.click(await screen.findByRole('button', { name: '終了' }))
   await screen.findByRole('heading', { name: 'ホーム' })
-  await user.click(screen.getByRole('link', { name: '履歴' }))
+  await user.click(screen.getByRole('link', { name: '記録' }))
+  await user.click(screen.getByRole('link', { name: '一覧' }))
   expect(await screen.findByText('まだ記録がありません')).toBeInTheDocument()
 })

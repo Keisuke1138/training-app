@@ -1,3 +1,4 @@
+import RecordTabs from '../../ui/RecordTabs'
 import { useStableValue } from '../../ui/useStableValue'
 import { listRoutines } from '../../data/routines'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -15,6 +16,7 @@ export default function HistoryPage() {
   const data = useStableValue(latest)
   return <div className="space-y-4">
     <h1 className="text-xl font-bold">履歴</h1>
+    <RecordTabs current="history" />
     {data && (data.workouts.length === 0 ? <p>まだ記録がありません</p> : <ul className="space-y-2">
       {data.workouts.map(w => <li key={w.id}>
         <Link className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-slate-800 p-4"
