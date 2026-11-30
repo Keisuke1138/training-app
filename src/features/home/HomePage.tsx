@@ -11,6 +11,7 @@ import { latestBodyLog } from '../../data/body'
 import { getSettings } from '../../data/settings'
 import { getActiveWorkout, listAllSets, listFinishedWorkouts } from '../../data/workouts'
 import { bmi, daysUntil, toDateKey, weeklyProgress, weightToGo, workoutDurationSec } from '../../domain/calc'
+import { activeDateKeys, currentStreak } from '../../domain/stats'
 import { formatDate, formatDuration } from '../../domain/format'
 import Button from '../../ui/Button'
 import SectionHeading from '../../ui/SectionHeading'
@@ -40,6 +41,7 @@ export default function HomePage() {
   const plan = todayPlan(data?.schedule ?? [], data?.routines ?? [], workouts, now)
   const progress = weeklyPlanProgress(data?.schedule ?? [], workouts, now)
   const week = weeklyProgress(workouts, sets, now)
+  const streak = currentStreak(activeDateKeys(workouts), today)
   const diff = body && settings.targetWeightKg !== undefined ? weightToGo(body.weightKg,
     settings.targetWeightKg) : undefined
   const days = settings.targetDate ? daysUntil(settings.targetDate, today) : undefined
@@ -96,6 +98,7 @@ export default function HomePage() {
     </section>
     <section aria-label="今週" className="rounded-xl bg-slate-800 p-4">
       <SectionHeading>今週</SectionHeading>
+      {streak > 0 && <p className="font-bold">連続 {streak} 日</p>}
       {data.schedule.length > 0 && <p>今週 {progress.done} / {progress.planned} 回</p>}
       <p>
         トレーニング{' '}
@@ -109,6 +112,7 @@ export default function HomePage() {
         {settings.weeklyCardioKmTarget !== undefined && ` / ${settings.weeklyCardioKmTarget}`}
         {' km'}
       </p>
+      <Link className="inline-flex min-h-11 items-center text-emerald-400" to="/stats">グラフを見る</Link>
     </section>
     <section>
       <SectionHeading>最近の記録</SectionHeading>

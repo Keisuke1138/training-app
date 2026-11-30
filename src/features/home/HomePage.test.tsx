@@ -28,6 +28,8 @@ test('何も設定していないときは目標の表示が出ない', async ()
   const week = screen.getByRole('region', { name: '今週' })
   expect(within(week).getByText('トレーニング 0 回')).toBeInTheDocument()
   expect(within(week).getByText('有酸素 0 km')).toBeInTheDocument()
+  expect(within(week).queryByText(/連続/)).not.toBeInTheDocument()
+  expect(within(week).getByRole('link', { name: 'グラフを見る' })).toHaveAttribute('href', '/stats')
 })
 
 test('体重・目標・今週の進捗が表示される', async () => {
@@ -48,6 +50,7 @@ test('体重・目標・今週の進捗が表示される', async () => {
   expect(within(body).getByText('BMI 23.6')).toBeInTheDocument()
   expect(within(body).getByText('目標まであと 2.4 kg')).toBeInTheDocument()
   const week = screen.getByRole('region', { name: '今週' })
+  expect(await within(week).findByText('連続 1 日')).toBeInTheDocument()
   expect(await within(week).findByText('トレーニング 1 / 3 回')).toBeInTheDocument()
   expect(within(week).getByText('有酸素 4.2 / 10 km')).toBeInTheDocument()
 })

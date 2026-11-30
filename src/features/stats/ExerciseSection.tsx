@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { exercisesWithRecords, exerciseSeries, formatMetric, personalBest } from '../../domain/stats'
+import { formatDuration } from '../../domain/format'
 import type { Exercise, SetRecord, Workout } from '../../domain/types'
 import LineChart from '../../ui/charts/LineChart'
 import SectionHeading from '../../ui/SectionHeading'
@@ -27,7 +28,8 @@ export default function ExerciseSection({ exercises, workouts, sets }: {
         </option>)}
       </select>
       <LineChart points={series.slice(-20).map(point => ({ label: dateLabel(point.at), value: point.value }))}
-        format={value => formatMetric(exercise.type, value)} ariaLabel={`${exercise.name}の推移`} />
+        format={value => formatMetric(exercise.type, value)} ariaLabel={`${exercise.name}の推移`}
+        tickFormat={exercise.type === 'duration' ? formatDuration : undefined} />
       <p>自己ベスト {formatMetric(exercise.type, best.value)}（{dateLabel(best.at)}）</p>
       <p>記録 {series.length} 回</p>
     </> : <p>トレーニングを記録するとグラフが表示されます</p>}

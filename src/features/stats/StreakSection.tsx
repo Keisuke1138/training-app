@@ -22,7 +22,8 @@ export default function StreakSection({ workouts, now, target }: { workouts: Wor
         </span>
       })}
     </div>
-    <BarChart points={weeks} format={value => `${value} 回`} ariaLabel="週ごとの回数"
-      target={target === undefined ? undefined : { value: target, label: `目標 ${target} 回` }} />
+    {keys.size > 0 && <BarChart points={weeks.map(week => ({ label: `${week.label}〜`, value: week.value }))}
+      format={value => `${value} 回`} ariaLabel="週ごとの回数"
+      target={target === undefined ? undefined : { value: target, label: `目標 ${target} 回` }} />}
   </section>
 }

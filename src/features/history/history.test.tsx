@@ -72,3 +72,26 @@ test('確認のうえでワークアウトを削除できる', async () => {
   expect(await screen.findByText('まだ記録がありません')).toBeInTheDocument()
   expect(await listFinishedWorkouts()).toHaveLength(0)
 })
+
+
+test('以前の記録を上回った種目だけ自己ベスト更新に表示する', async () => {
+  const pushup = await addExercise({ name: '腕立て伏せ', category: 'bodyweight', type: 'reps' })
+  const plank = await addExercise({ name: 'プランク', category: 'bodyweight', type: 'duration' })
+  const start = new Date(2026, 10, 29, 7, 0).getTime()
+  const earlier = await startWorkout(start)
+  await addSet(earlier.id, pushup.id, { reps: 10 })
+  await finishWorkout(earlier.id, start + 1000)
+  const later = await startWorkout(start + 86400000)
+  await addSet(later.id, pushup.id, { reps: 12 })
+  await addSet(later.id, plank.id, { durationSec: 90 })
+  await finishWorkout(later.id, start + 86401000)
+
+  const view = renderAt(`/history/${later.id}`)
+  const records = await screen.findByRole('region', { name: '自己ベスト更新' })
+  expect(within(records).getByText('腕立て伏せ 12回（これまで 10回）')).toBeInTheDocument()
+  expect(within(records).queryByText(/プランク/)).not.toBeInTheDocument()
+  view.unmount()
+  renderAt(`/history/${earlier.id}`)
+  await screen.findByText('10回')
+  expect(screen.queryByRole('region', { name: '自己ベスト更新' })).not.toBeInTheDocument()
+})

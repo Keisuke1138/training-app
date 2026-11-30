@@ -25,5 +25,7 @@ test('プランから開始して記録を完了する', async () => {
   await user.click(within(block).getByRole('button', { name: 'セット追加' }))
   await within(block).findByText('10回')
   await user.click(screen.getByRole('button', { name: '終了' }))
+  expect(await screen.findByText('おつかれさまでした')).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'ホーム' }))
   expect(await screen.findByText('今日のメニューは完了')).toBeInTheDocument()
 })

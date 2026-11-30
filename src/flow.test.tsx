@@ -22,7 +22,8 @@ async function logPushups(user: ReturnType<typeof userEvent.setup>, reps: string
     await screen.findByText(`${value}回`)
   }
   await user.click(screen.getByRole('button', { name: '終了' }))
-  await screen.findByRole('heading', { name: 'ホーム' })
+  await screen.findByRole('heading', { name: 'ワークアウト詳細' })
+  expect(await screen.findByText('おつかれさまでした')).toBeInTheDocument()
 }
 
 test('記録→終了→履歴に表示→次回は前回の値が初期値になる', async () => {

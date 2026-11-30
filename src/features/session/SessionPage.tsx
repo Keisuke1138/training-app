@@ -75,7 +75,9 @@ export default function SessionPage() {
       setPicker(false)
     }} onClose={() => setPicker(false)} />}
     <Button className="w-full" variant="secondary" onClick={() => {
-      if (workout) void finishWorkout(workout.id).then(() => navigate('/')).catch(e => setError(e.message))
+      if (workout) void finishWorkout(workout.id).then(saved => {
+        navigate(saved ? `/history/${workout.id}` : '/', saved ? { state: { justFinished: true } } : undefined)
+      }).catch(e => setError(e.message))
     }}>終了</Button>
     </div>
     <RestTimer seconds={settings?.restTimerSec ?? 60} startKey={key} />
