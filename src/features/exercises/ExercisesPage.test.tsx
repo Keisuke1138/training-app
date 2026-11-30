@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ensureSeeded } from '../../db/seed'
 import { resetDb } from '../../test/resetDb'
@@ -31,5 +31,7 @@ test('アーカイブすると「アーカイブ済み」に移り、復元で�
   const archived = await screen.findByRole('region', { name: 'アーカイブ済み' })
   expect(within(archived).getByText('プランク')).toBeInTheDocument()
   await user.click(within(archived).getByRole('button', { name: '復元' }))
-  expect(screen.queryByRole('region', { name: 'アーカイブ済み' })).not.toBeInTheDocument()
+  await waitFor(() => {
+    expect(screen.queryByRole('region', { name: 'アーカイブ済み' })).not.toBeInTheDocument()
+  })
 })
