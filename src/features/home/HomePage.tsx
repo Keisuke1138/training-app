@@ -1,3 +1,9 @@
+import { useStableValue } from '../../ui/useStableValue'
+import { listExercises } from '../../data/exercises'
+import { getSchedule, listRoutines } from '../../data/routines'
+import { todayPlan, weeklyPlanProgress } from '../../domain/plan'
+import { startWorkout } from '../../data/workouts'
+import RoutineItems from '../plan/RoutineItems'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate } from 'react-router-dom'
@@ -12,13 +18,17 @@ import WeightEntry from '../body/WeightEntry'
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const data = useLiveQuery(async () => ({
+  const latest = useLiveQuery(async () => ({
+    routines: await listRoutines(),
+    schedule: await getSchedule(),
+    exercises: await listExercises({ includeArchived: true }),
     body: await latestBodyLog(),
     settings: await getSettings(),
     active: await getActiveWorkout(),
     workouts: await listFinishedWorkouts(),
     sets: await listAllSets()
   }), [])
+  const data = useStableValue(latest)
   const [now] = useState(() => new Date())
   const today = toDateKey(now)
   if (!data) return null
@@ -28,15 +38,38 @@ export default function HomePage() {
     workouts,
     sets
   } = data
+  const plan = todayPlan(data.schedule, data.routines, workouts, now)
+  const progress = weeklyPlanProgress(data.schedule, workouts, now)
   const week = weeklyProgress(workouts, sets, now)
   const diff = body && settings.targetWeightKg !== undefined ? weightToGo(body.weightKg,
     settings.targetWeightKg) : undefined
   const days = settings.targetDate ? daysUntil(settings.targetDate, today) : undefined
   return <div className="space-y-4">
     <h1 className="text-xl font-bold">ホーム</h1>
-    <Button className="w-full text-lg font-bold py-4" onClick={() => navigate('/session')}>
-      {data.active ? 'トレーニングを再開' : 'トレーニング開始'}
-    </Button>
+    {data.active && (
+      <Button className="w-full" onClick={() => navigate('/session')}>トレーニングを再開</Button>
+    )}
+    <section className="space-y-2 rounded-xl bg-slate-800 p-4" aria-label="今日のメニュー">
+      <SectionHeading>今日のメニュー</SectionHeading>
+      {plan.status === 'none' && <Link to="/plan" className="inline-flex min-h-11 items-center text-emerald-400">
+        プランを決める
+      </Link>}
+      {plan.status === 'rest' && <p>今日は休養日</p>}
+      {plan.status === 'done' && <p>今日のメニューは完了</p>}
+      {plan.status === 'todo' && plan.routine && (
+        <>
+          <p className="font-bold">{plan.routine.name}</p>
+          <RoutineItems routine={plan.routine} exercises={data.exercises} />
+          {!data.active && <Button onClick={() => void startWorkout(Date.now(), plan.routine?.id)
+            .then(() => navigate('/session'))}>このメニューで開始</Button>}
+        </>
+      )}
+    </section>
+    {!data.active && (
+      <Button variant="secondary" className="w-full" onClick={() => navigate('/session')}>
+        メニューなしで記録
+      </Button>
+    )}
     <section aria-label="体重" className="space-y-2 rounded-xl bg-slate-800 p-4">
       <SectionHeading>体重</SectionHeading>
       {body ? <p className="text-3xl font-bold">
@@ -57,6 +90,7 @@ export default function HomePage() {
     </section>
     <section aria-label="今週" className="rounded-xl bg-slate-800 p-4">
       <SectionHeading>今週</SectionHeading>
+      {data.schedule.length > 0 && <p>今週 {progress.done} / {progress.planned} 回</p>}
       <p>
         トレーニング{' '}
         {week.workoutCount}

@@ -73,6 +73,7 @@ export interface RoutineItem {
 }
 
 export interface Routine {
+  order?: number
   id: string
   name: string
   items: RoutineItem[]

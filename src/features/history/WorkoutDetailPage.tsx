@@ -1,3 +1,5 @@
+import { useStableValue } from '../../ui/useStableValue'
+import { listRoutines } from '../../data/routines'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -15,13 +17,15 @@ export default function WorkoutDetailPage() {
     workoutId = ''
   } = useParams()
   const navigate = useNavigate()
-  const data = useLiveQuery(async () => ({
+  const latest = useLiveQuery(async () => ({
+    routines: await listRoutines(),
     workout: await getWorkout(workoutId),
     sets: await listSets(workoutId),
     exercises: await listExercises({
       includeArchived: true
     })
   }), [workoutId])
+  const data = useStableValue(latest)
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -44,6 +48,9 @@ export default function WorkoutDetailPage() {
       {formatDate(w.startedAt)}{' '}
       {formatDuration(workoutDurationSec(w) ?? 0)}
     </p>
+    {data.routines.find(r => r.id === w.routineId)?.name && (
+      <p>{data.routines.find(r => r.id === w.routineId)?.name}</p>
+    )}
     {error && <p role="alert">
       {error}
     </p>}

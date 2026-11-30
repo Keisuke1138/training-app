@@ -1,3 +1,5 @@
+import PlanPage from './features/plan/PlanPage'
+import RoutineEditPage from './features/plan/RoutineEditPage'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './ui/TabBar'
 import HomePage from './features/home/HomePage'
@@ -10,9 +12,12 @@ import SettingsPage from './features/settings/SettingsPage'
 
 function Layout() {
   const location = useLocation()
-  return <main className="mx-auto min-h-screen max-w-md bg-slate-900 p-4 pb-20 text-slate-100">
+  return (
+    <main className="mx-auto min-h-screen max-w-md bg-slate-900 p-4 pb-20 text-slate-100">
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/plan" element={<PlanPage />} />
+      <Route path="/plan/routines/:id" element={<RoutineEditPage />} />
       <Route path="/session" element={<SessionPage />} />
       <Route path="/history" element={<HistoryPage />} />
       <Route path="/history/:workoutId" element={<WorkoutDetailPage />} />
@@ -21,11 +26,14 @@ function Layout() {
       <Route path="/settings" element={<SettingsPage />} />
     </Routes>
     {location.pathname !== '/session' && <TabBar />}
-  </main>
+    </main>
+  )
 }
 
 export default function App() {
-  return <HashRouter>
-    <Layout />
-  </HashRouter>
+  return (
+    <HashRouter>
+      <Layout />
+    </HashRouter>
+  )
 }

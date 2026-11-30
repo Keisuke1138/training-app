@@ -20,7 +20,7 @@ const renderHome = () =>
 
 test('何も設定していないときは目標の表示が出ない', async () => {
   renderHome()
-  expect(await screen.findByRole('button', { name: 'トレーニング開始' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'メニューなしで記録' })).toBeInTheDocument()
   const body = screen.getByRole('region', { name: '体重' })
   expect(within(body).getByText('まだ記録がありません')).toBeInTheDocument()
   expect(within(body).queryByText(/BMI/)).not.toBeInTheDocument()

@@ -11,7 +11,7 @@ beforeEach(async () => {
 })
 
 async function logPushups(user: ReturnType<typeof userEvent.setup>, reps: string[]) {
-  await user.click(await screen.findByRole('button', { name: 'トレーニング開始' }))
+  await user.click(await screen.findByRole('button', { name: 'メニューなしで記録' }))
   await user.click(await screen.findByRole('button', { name: '種目を追加' }))
   await user.click(await screen.findByRole('button', { name: '腕立て伏せ' }))
   for (const value of reps) {
@@ -38,7 +38,7 @@ test('記録→終了→履歴に表示→次回は前回の値が初期値に�
   expect(screen.getByText('8回')).toBeInTheDocument()
 
   await user.click(screen.getByRole('link', { name: 'ホーム' }))
-  await user.click(await screen.findByRole('button', { name: 'トレーニング開始' }))
+  await user.click(await screen.findByRole('button', { name: 'メニューなしで記録' }))
   await user.click(await screen.findByRole('button', { name: '種目を追加' }))
   await user.click(await screen.findByRole('button', { name: '腕立て伏せ' }))
   const previous = await screen.findByRole('region', { name: '前回' })
@@ -52,7 +52,7 @@ test('記録→終了→履歴に表示→次回は前回の値が初期値に�
 test('セットなしで終了すると履歴に残らない', async () => {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'トレーニング開始' }))
+  await user.click(await screen.findByRole('button', { name: 'メニューなしで記録' }))
   await user.click(await screen.findByRole('button', { name: '終了' }))
   await screen.findByRole('heading', { name: 'ホーム' })
   await user.click(screen.getByRole('link', { name: '履歴' }))

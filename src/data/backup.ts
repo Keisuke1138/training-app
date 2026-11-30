@@ -1,4 +1,5 @@
 import { db } from '../db/db'
+import { listRoutines } from './routines'
 import type { BodyLog, Exercise, PoseKey, Routine, ScheduleEntry, SetRecord, Settings, Workout } from '../domain/types'
 import { POSE_KEY_BY_SEED_NAME } from '../domain/presets'
 import { validateSetValues, validateWeightKg } from '../domain/validation'
@@ -34,7 +35,7 @@ export async function exportData(now: Date = new Date()): Promise<BackupFile> {
     db.bodyLogs.orderBy('date').toArray(),
     getSettings(),
     db.settings.toArray(),
-    db.routines.toArray(),
+    listRoutines(),
     db.schedule.toArray(),
   ])
   const names = new Map(exercises.map((e) => [e.id, e.name]))
@@ -124,7 +125,11 @@ function parseBackup(jsonText: string): ParsedBackup {
           Object.entries(values).filter(([, value]) => value !== undefined),
         ) } as Routine['items'][number]
       })
-      routines.push({ id: claim(r.id), name: r.name, items })
+      if (r.order !== undefined && (!Number.isInteger(r.order) || (r.order as number) < 0)) {
+        return fail('メニューの順序が不正です')
+      }
+      const order = (r.order as number | undefined) ?? routines.length
+      routines.push({ id: claim(r.id), name: r.name, items, order })
     }
     for (const entry of raw.schedule) {
       if (!isObject(entry) || !Number.isInteger(entry.weekday) || (entry.weekday as number) < 0 ||
@@ -186,7 +191,8 @@ function parseBackup(jsonText: string): ParsedBackup {
 
 export async function importData(jsonText: string): Promise<void> {
   const parsed = parseBackup(jsonText)
-  await db.transaction('rw', [db.exercises, db.workouts, db.sets, db.bodyLogs, db.settings, db.routines, db.schedule], async () => {
+  await db.transaction('rw', [db.exercises, db.workouts, db.sets, db.bodyLogs, db.settings, db.routines, db.schedule],
+    async () => {
     await Promise.all([db.exercises.clear(), db.workouts.clear(), db.sets.clear(), db.bodyLogs.clear(),
       db.settings.clear(), db.routines.clear(), db.schedule.clear()])
     await db.exercises.bulkAdd(parsed.exercises)

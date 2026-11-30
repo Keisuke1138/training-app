@@ -4,7 +4,8 @@ import type { Routine, RoutineItem, ScheduleEntry } from '../domain/types'
 import { validateSetValues } from '../domain/validation'
 
 export async function listRoutines(): Promise<Routine[]> {
-  return db.routines.toArray()
+  const routines = await db.routines.toArray()
+  return routines.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 }
 
 export async function getRoutine(id: string): Promise<Routine | undefined> {
@@ -22,7 +23,10 @@ export async function saveRoutine(input: { id?: string; name: string; items: Rou
       const error = validateSetValues(exercise.type, item)
       if (error) throw new Error(error)
     }
-    const routine = { id: input.id ?? crypto.randomUUID(), name, items: input.items }
+    const existing = input.id ? await db.routines.get(input.id) : undefined
+    const all = await db.routines.toArray()
+    const order = existing?.order ?? Math.max(-1, ...all.map((item) => item.order ?? 0)) + 1
+    const routine = { id: input.id ?? crypto.randomUUID(), name, items: input.items, order }
     await db.routines.put(routine)
     return routine
   })
@@ -55,7 +59,8 @@ export async function applyPreset(key: string): Promise<void> {
   if (!preset) throw new Error('入力が不正です')
   await db.transaction('rw', db.exercises, db.routines, db.schedule, async () => {
     const exercises = await db.exercises.toArray()
-    const routines = preset.routines.map((template) => ({
+    const routines = preset.routines.map((template, order) => ({
+      order,
       id: crypto.randomUUID(),
       name: template.name,
       items: template.items.flatMap(({ exerciseName, ...item }) => {
