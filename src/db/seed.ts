@@ -17,6 +17,9 @@ const SEED: Array<[string, ExerciseCategory, ExerciseType]> = [
   ['チューブスクワット', 'band', 'reps'],
   ['ルームランナー(ラン)', 'cardio', 'distance'],
   ['ルームランナー(ウォーク)', 'cardio', 'distance'],
+  ['ヒップリフト', 'bodyweight', 'reps'],
+  ['カーフレイズ', 'bodyweight', 'reps'],
+  ['チューブトライセプス', 'band', 'reps'],
 ]
 
 export async function ensureSeeded(): Promise<void> {

@@ -1,7 +1,20 @@
 import { db } from '../db/db'
 import { PRESET_PLANS } from '../domain/presets'
-import type { Routine, RoutineItem, ScheduleEntry } from '../domain/types'
+import { BODY_PARTS, buildFocusRoutineItems, type BodyPartKey } from '../domain/muscles'
+import type { Routine, RoutineItem, ScheduleEntry, Workout } from '../domain/types'
 import { validateSetValues } from '../domain/validation'
+import { startWorkout } from './workouts'
+
+export async function startFocusWorkout(part: BodyPartKey, now?: number): Promise<Workout> {
+  const routine = await db.transaction('rw', db.routines, db.exercises, async () => {
+    const items = buildFocusRoutineItems(part, await db.exercises.toArray())
+    if (items.length === 0) throw new Error('この部位の種目がありません')
+    const name = `${BODY_PARTS.find((item) => item.key === part)!.label}トレーニング`
+    const existing = await db.routines.filter((item) => item.name === name).first()
+    return saveRoutine({ id: existing?.id, name, items })
+  })
+  return startWorkout(now, routine.id)
+}
 
 export async function listRoutines(): Promise<Routine[]> {
   const routines = await db.routines.toArray()

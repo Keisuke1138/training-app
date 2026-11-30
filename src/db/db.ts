@@ -31,6 +31,19 @@ export class AppDB extends Dexie {
         if (poseKey) exercise.poseKey = poseKey
       })
     })
+    this.version(3).stores({}).upgrade(async (transaction) => {
+      const exercises = transaction.table<Exercise>('exercises')
+      const additions: Array<Pick<Exercise, 'name' | 'category' | 'poseKey'>> = [
+        { name: 'ヒップリフト', category: 'bodyweight', poseKey: 'hipLift' },
+        { name: 'カーフレイズ', category: 'bodyweight', poseKey: 'calfRaise' },
+        { name: 'チューブトライセプス', category: 'band', poseKey: 'bandTriceps' },
+      ]
+      for (const addition of additions) {
+        if (!await exercises.filter((exercise) => exercise.name === addition.name).first()) {
+          await exercises.add({ ...addition, id: crypto.randomUUID(), type: 'reps', archived: false })
+        }
+      }
+    })
   }
 }
 

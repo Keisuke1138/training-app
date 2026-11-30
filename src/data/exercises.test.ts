@@ -4,11 +4,11 @@ import { addExercise, listExercises, renameExercise, setExerciseArchived } from 
 
 beforeEach(resetDb)
 
-test('初期種目は14件で、2回呼んでも増えない', async () => {
+test('初期種目は17件で、2回呼んでも増えない', async () => {
   await ensureSeeded()
   await ensureSeeded()
   const all = await listExercises()
-  expect(all).toHaveLength(14)
+  expect(all).toHaveLength(17)
   expect(all.find((e) => e.name === 'プランク')).toMatchObject({ category: 'bodyweight', type: 'duration' })
   expect(all.find((e) => e.name === 'チューブロウ')).toMatchObject({ category: 'band', type: 'reps' })
   expect(all.find((e) => e.name === 'ルームランナー(ラン)')).toMatchObject({ category: 'cardio', type: 'distance' })

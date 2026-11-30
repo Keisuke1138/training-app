@@ -2,10 +2,31 @@ import { beforeEach, expect, test } from 'vitest'
 import { db } from '../db/db'
 import { ensureSeeded } from '../db/seed'
 import { resetDb } from '../test/resetDb'
-import { applyPreset, deleteRoutine, getRoutine, getSchedule, listRoutines, saveRoutine, setScheduleDay } from './routines'
+import {
+  applyPreset, deleteRoutine, getRoutine, getSchedule, listRoutines, saveRoutine, setScheduleDay, startFocusWorkout,
+} from './routines'
 import { listExercises } from './exercises'
 
 beforeEach(resetDb)
+
+test('creates and updates a focus routine and starts a workout with its id', async () => {
+  await expect(startFocusWorkout('chest')).rejects.toThrow('この部位の種目がありません')
+  await ensureSeeded()
+  const exercises = await listExercises()
+  const workout = await startFocusWorkout('chest', 123)
+  const routines = await listRoutines()
+  expect(routines).toHaveLength(1)
+  expect(routines[0]).toMatchObject({ name: '胸トレーニング', items: expect.arrayContaining([
+    { exerciseId: exercises.find((item) => item.poseKey === 'pushup')!.id, sets: 3, reps: 10 },
+    { exerciseId: exercises.find((item) => item.poseKey === 'bandChestPress')!.id, sets: 3, reps: 12 },
+  ]) })
+  expect(routines[0].items).toHaveLength(2)
+  expect(workout).toMatchObject({ routineId: routines[0].id, startedAt: 123 })
+  await db.routines.update(routines[0].id, { items: [] })
+  await startFocusWorkout('chest', 456)
+  expect((await listRoutines()).filter((item) => item.name === '胸トレーニング')).toHaveLength(1)
+  expect((await getRoutine(routines[0].id))!.items).toHaveLength(2)
+})
 
 test('saves, validates and deletes routines and schedule', async () => {
   await ensureSeeded()
