@@ -35,11 +35,22 @@ export default function WorkoutDetailPage() {
     setNoteId(data.workout.id)
     setNote(data.workout.note)
   }
-  if (!data) return <h1>ワークアウト詳細</h1>
-  if (!data.workout) return <>
-    <h1>ワークアウト詳細</h1>
-    <p>記録が見つかりません</p>
-  </>
+  // Every state renders the same wrapper and heading so the heading node survives the loading -> loaded switch.
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-bold">ワークアウト詳細</h1>
+      </div>
+    )
+  }
+  if (!data.workout) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-bold">ワークアウト詳細</h1>
+        <p>記録が見つかりません</p>
+      </div>
+    )
+  }
   const w = data.workout
   const ids = [...new Set(data.sets.map(s => s.exerciseId))]
   return <div className="space-y-4">
