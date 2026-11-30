@@ -9,6 +9,7 @@ import WorkoutDetailPage from './features/history/WorkoutDetailPage'
 import ExercisesPage from './features/exercises/ExercisesPage'
 import BodyPage from './features/body/BodyPage'
 import SettingsPage from './features/settings/SettingsPage'
+import FocusPage from './features/focus/FocusPage'
 
 function Layout() {
   const location = useLocation()
@@ -17,6 +18,7 @@ function Layout() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/plan" element={<PlanPage />} />
+      <Route path="/focus" element={<FocusPage />} />
       <Route path="/plan/routines/:id" element={<RoutineEditPage />} />
       <Route path="/session" element={<SessionPage />} />
       <Route path="/history" element={<HistoryPage />} />

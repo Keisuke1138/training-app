@@ -24,14 +24,15 @@ export default function PlanPage() {
   const [preset, setPreset] = useState('')
   const [deleting, setDeleting] = useState('')
   const [error, setError] = useState('')
-  if (!data) return null
   const selectPreset = (key: string) => {
-    if (data.routines.length) setPreset(key)
+    if (data?.routines.length) setPreset(key)
     else void applyPreset(key).catch(e => setError(e.message))
   }
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">プラン</h1>
+      <Link className="inline-flex min-h-11 items-center text-emerald-400" to="/focus">部位から選ぶ</Link>
+      {data && <>
       {error && <p role="alert">{error}</p>}
       {(!data.routines.length || picker) && <PresetPicker onSelect={selectPreset} />}
       <section className="space-y-2">
@@ -84,6 +85,7 @@ export default function PlanPage() {
         onCancel={() => setDeleting('')}
         onConfirm={() => void deleteRoutine(deleting).then(() => setDeleting('')).catch(e => setError(e.message))}
       />
+      </>}
       <ConfirmDialog
         open={!!preset}
         title="プランを選び直す"

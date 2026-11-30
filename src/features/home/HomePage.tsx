@@ -31,21 +31,21 @@ export default function HomePage() {
   const data = useStableValue(latest)
   const [now] = useState(() => new Date())
   const today = toDateKey(now)
-  if (!data) return null
   const {
     body,
     settings,
     workouts,
     sets
-  } = data
-  const plan = todayPlan(data.schedule, data.routines, workouts, now)
-  const progress = weeklyPlanProgress(data.schedule, workouts, now)
+  } = data ?? { body: undefined, settings: {}, workouts: [], sets: [] }
+  const plan = todayPlan(data?.schedule ?? [], data?.routines ?? [], workouts, now)
+  const progress = weeklyPlanProgress(data?.schedule ?? [], workouts, now)
   const week = weeklyProgress(workouts, sets, now)
   const diff = body && settings.targetWeightKg !== undefined ? weightToGo(body.weightKg,
     settings.targetWeightKg) : undefined
   const days = settings.targetDate ? daysUntil(settings.targetDate, today) : undefined
   return <div className="space-y-4">
     <h1 className="text-xl font-bold">ホーム</h1>
+    {data && <>
     {data.active && (
       <Button className="w-full" onClick={() => navigate('/session')}>トレーニングを再開</Button>
     )}
@@ -65,6 +65,12 @@ export default function HomePage() {
         </>
       )}
     </section>
+    <Link
+      className="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-500 bg-slate-700 px-4"
+      to="/focus"
+    >
+      部位から選ぶ
+    </Link>
     {!data.active && (
       <Button variant="secondary" className="w-full" onClick={() => navigate('/session')}>
         メニューなしで記録
@@ -121,5 +127,6 @@ export default function HomePage() {
         </li>)}
       </ul>
     </section>
+    </>}
   </div>
 }
