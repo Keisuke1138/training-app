@@ -65,6 +65,7 @@ export const TYPE_LABELS: Record<ExerciseType, string> = {
 
 export type PoseKey = 'pushup' | 'squat' | 'lunge' | 'crunch' | 'backExtension' | 'plank' | 'stretch' | 'bandRow'
   | 'bandChestPress' | 'bandShoulderPress' | 'bandCurl' | 'bandSquat' | 'run' | 'walk'
+  | 'hipLift' | 'calfRaise' | 'bandTriceps'
 
 export interface RoutineItem {
   exerciseId: string
