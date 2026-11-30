@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { addExercise, listExercises, renameExercise, setExerciseArchived } from '../../data/exercises'
+import { formatMuscles, musclesOf } from '../../domain/muscles'
 import { CATEGORY_LABELS, TYPE_LABELS } from '../../domain/types'
 import type { Exercise, ExerciseCategory, ExerciseType } from '../../domain/types'
 import Button from '../../ui/Button'
@@ -28,6 +29,7 @@ export default function ExercisesPage() {
     }
   }
   function row(e: Exercise) {
+    const muscleText = formatMuscles(musclesOf(e) ?? { primary: [], secondary: [] })
     return <li key={e.id} className="rounded bg-slate-800 p-3 space-y-2">
     {editing === e.id ? <>
       <input aria-label="種目名" className="min-h-11 bg-slate-700" value={editName} onChange={x =>
@@ -38,6 +40,7 @@ export default function ExercisesPage() {
         <span className="font-medium">{e.name}</span>
         <span className="rounded bg-slate-700 px-2 py-1 text-xs text-slate-300">{TYPE_LABELS[e.type]}</span>
       </div>
+      {muscleText && <p className="text-sm text-slate-400">{muscleText}</p>}
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => {
             setEditing(e.id)

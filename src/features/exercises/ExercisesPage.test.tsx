@@ -35,3 +35,10 @@ test('アーカイブすると「アーカイブ済み」に移り、復元で�
     expect(screen.queryByRole('region', { name: 'アーカイブ済み' })).not.toBeInTheDocument()
   })
 })
+
+
+test('shows the muscles under a known exercise', async () => {
+  render(<ExercisesPage />)
+  const row = (await screen.findByText('腕立て伏せ')).closest('li')!
+  expect(within(row).getByText('効く部位：胸・二の腕（補助：肩・お腹）')).toBeInTheDocument()
+})

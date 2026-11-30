@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { getSettings, setSetting } from '../../data/settings'
+import { formatMuscles, musclesOf } from '../../domain/muscles'
 import { formatDuration } from '../../domain/format'
 import { COUNTDOWN_SECONDS, guideFrame, REP_SECONDS, type GuideMode } from '../../domain/guide'
 import type { Exercise, RoutineItem, SetRecord, SetValues, Settings } from '../../domain/types'
@@ -41,6 +42,8 @@ export default function GuidedSet({ exercise, setNumber, target, previous, onSav
     : exercise.type === 'duration'
       ? { kind: 'hold', targetSec: target?.durationSec ?? previous?.durationSec ?? 30 }
       : { kind: 'cardio', targetSec: target?.durationSec, period: pose?.period ?? 1 }
+  const muscles = musclesOf(exercise)
+  const muscleText = formatMuscles(muscles ?? { primary: [], secondary: [] })
   const frame = guideFrame(mode, elapsed)
   const performed = Math.max(0, elapsed - COUNTDOWN_SECONDS)
 
@@ -137,12 +140,12 @@ export default function GuidedSet({ exercise, setNumber, target, previous, onSav
       <div className="mx-auto flex min-h-full max-w-md flex-col gap-4">
         <header>
           <h1 className="text-xl font-bold">{exercise.name}</h1>
-          <p>{setNumber}セット目</p>
-          {targetText && <p>目標 {targetText}</p>}
+          <p className="text-slate-400">{setNumber}セット目{targetText && ` ・ 目標 ${targetText}`}</p>
+          {muscleText && <p className="text-sm text-slate-400">{muscleText}</p>}
         </header>
         {exercise.poseKey && (
           <Suspense fallback={<p>トレーナーを準備中…</p>}>
-            <TrainerStageLazy poseKey={exercise.poseKey} poseT={frame.poseT} />
+            <TrainerStageLazy poseKey={exercise.poseKey} poseT={frame.poseT} highlight={muscles} />
           </Suspense>
         )}
         <div className="text-center">

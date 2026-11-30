@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { addSet, deleteSet, getPreviousSets, updateSet } from '../../data/workouts'
 import { formatTarget, initialSetValues } from '../../domain/plan'
+import { formatMuscles, musclesOf } from '../../domain/muscles'
 import { formatSet } from '../../domain/format'
 import type { Exercise, RoutineItem, SetRecord, Workout } from '../../domain/types'
 import SetRow from '../../ui/SetRow'
@@ -23,6 +24,7 @@ export default function ExerciseBlock({
   onSaved: () => void
   target?: RoutineItem
 }) {
+  const muscleText = formatMuscles(musclesOf(exercise) ?? { primary: [], secondary: [] })
   const latestPrevious = useLiveQuery(() => getPreviousSets(exercise.id, workout.id), [exercise.id, workout.id])
   const previous = useStableValue(latestPrevious)
   const [editing, setEditing] = useState<string | null>(null)
@@ -43,6 +45,7 @@ export default function ExerciseBlock({
         </p>
       )}
     </div>
+    {muscleText && <p className="text-sm text-slate-400">{muscleText}</p>}
     <section aria-label="前回" className="text-sm text-slate-400">
       <h3 className="mb-1 font-bold">前回</h3>
       {previous.length ? previous.map(s => <span className="mr-2 inline-block" key={s.id}>

@@ -98,3 +98,12 @@ test('有酸素は終了後に距離と経過時間を記録する', async () =>
   await act(async () => {})
   expect(onSave).toHaveBeenCalledExactlyOnceWith({ distanceKm: 3, durationSec: 2 })
 })
+
+
+test('shows muscles for a known pose and omits them for a custom exercise', () => {
+  const props = { setNumber: 1, target: undefined, previous: undefined, onSave: vi.fn(), onClose: vi.fn() }
+  const { rerender } = render(<GuidedSet {...props} exercise={{ ...exercise, poseKey: 'pushup' }} />)
+  expect(screen.getByText('効く部位：胸・二の腕（補助：肩・お腹）')).toBeInTheDocument()
+  rerender(<GuidedSet {...props} exercise={exercise} />)
+  expect(screen.queryByText('効く部位：胸・二の腕（補助：肩・お腹）')).not.toBeInTheDocument()
+})
