@@ -46,6 +46,8 @@ export interface Settings {
   weeklyWorkoutTarget?: number
   weeklyCardioKmTarget?: number
   restTimerSec: number
+  guideTempo?: 'slow' | 'normal' | 'fast'
+  guideVoice?: boolean
 }
 
 export const CATEGORY_LABELS: Record<ExerciseCategory, string> = {

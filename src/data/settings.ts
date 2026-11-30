@@ -12,6 +12,8 @@ const validators: { [K in keyof Settings]-?: (value: NonNullable<Settings[K]>) =
   weeklyWorkoutTarget: validatePositive,
   weeklyCardioKmTarget: validatePositive,
   restTimerSec: validatePositive,
+  guideTempo: (v) => ['slow', 'normal', 'fast'].includes(v) ? null : 'テンポが不正です',
+  guideVoice: (v) => typeof v === 'boolean' ? null : '声の設定が不正です',
 }
 
 export const SETTING_KEYS = Object.keys(validators) as Array<keyof Settings>

@@ -7,6 +7,8 @@ import { formatSet } from '../../domain/format'
 import type { Exercise, RoutineItem, SetRecord, Workout } from '../../domain/types'
 import SetRow from '../../ui/SetRow'
 import SetForm from './SetForm'
+import Button from '../../ui/Button'
+import GuidedSet from '../guide/GuidedSet'
 
 export default function ExerciseBlock({
   exercise,
@@ -24,6 +26,7 @@ export default function ExerciseBlock({
   const latestPrevious = useLiveQuery(() => getPreviousSets(exercise.id, workout.id), [exercise.id, workout.id])
   const previous = useStableValue(latestPrevious)
   const [editing, setEditing] = useState<string | null>(null)
+  const [guiding, setGuiding] = useState(false)
   const [error, setError] = useState('')
   const [optimisticCount, setOptimisticCount] = useState(0)
   if (!previous) return <section>
@@ -63,6 +66,20 @@ export default function ExerciseBlock({
     {error && <p role="alert">
       {error}
     </p>}
+    <Button variant="secondary" onClick={() => setGuiding(true)}>お手本と一緒に</Button>
+    {guiding && (
+      <GuidedSet
+        exercise={exercise}
+        setNumber={sets.length + 1}
+        target={target}
+        previous={previous[sets.length]}
+        onSave={async values => {
+          await addSet(workout.id, exercise.id, values)
+          onSaved()
+        }}
+        onClose={() => setGuiding(false)}
+      />
+    )}
     <SetForm type={exercise.type} initial={initialSetValues(previous[Math.max(sets.length,
       optimisticCount)], sets.at(-1), target)} submitLabel="セット追加" onSubmit={async v => {
       setOptimisticCount(Math.max(sets.length, optimisticCount) + 1)

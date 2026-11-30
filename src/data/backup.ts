@@ -181,7 +181,8 @@ function parseBackup(jsonText: string): ParsedBackup {
   for (const key of SETTING_KEYS) {
     const value = rawSettings[key]
     if (value === undefined) continue
-    const expected = key === 'targetDate' ? 'string' : 'number'
+    const expected = key === 'targetDate' || key === 'guideTempo' ? 'string' :
+      key === 'guideVoice' ? 'boolean' : 'number'
     if (typeof value !== expected || validateSetting(key, value as never)) return fail('設定の値が不正です')
     settings.push({ key, value })
   }

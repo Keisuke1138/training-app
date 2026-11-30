@@ -31,6 +31,10 @@ export async function createTrainer({ container, modelUrl }: { container: HTMLEl
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  // The drawing buffer is larger than the box on high-density screens, so pin the canvas to the box.
+  renderer.domElement.style.display = 'block'
+  renderer.domElement.style.width = '100%'
+  renderer.domElement.style.height = '100%'
   container.prepend(renderer.domElement)
 
   const scene = new THREE.Scene()
