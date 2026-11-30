@@ -2018,7 +2018,7 @@ test('一覧に日付・種目数・所要時間が出て、詳細を開ける',
   await seedWorkout()
   const user = userEvent.setup()
   renderAt('/history')
-  const link = await screen.findByRole('link', { name: /11\/30(月)/ })
+  const link = await screen.findByRole('link', { name: /11\/30\(月\)/ })
   expect(link).toHaveTextContent('2種目')
   expect(link).toHaveTextContent('25:00')
   await user.click(link)

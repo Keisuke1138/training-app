@@ -1,32 +1,20 @@
-# React + TypeScript + Vite
+# トレーニング記録
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+自宅でのトレーニングと体重を記録する、個人向けのオフライン PWA です。
+種目ごとのセット、前回の記録、履歴、体重と目標への進捗を確認できます。
+記録は端末内の IndexedDB にのみ保存され、クラウドには送信されません。
 
-Currently, two official plugins are available:
+## 開発
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
+npm test
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+依存関係をインストールした後、開発サーバーを起動できます。テストは一度実行して終了し、ビルド結果は `dist/` に出力されます。
+
+## バックアップ
+
+データはブラウザや端末ごとに保存されます。設定画面の「エクスポート」で JSON ファイルにバックアップしてください。同じ画面からインポートすると現在のデータを置き換えます。

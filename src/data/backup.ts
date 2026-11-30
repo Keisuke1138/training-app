@@ -71,7 +71,8 @@ function parseBackup(jsonText: string): ParsedBackup {
   }
   if (!isObject(raw) || raw.version !== 1) return fail('対応していない形式です')
   const { exercises: rawExercises, workouts: rawWorkouts, bodyLogs: rawBodyLogs, settings: rawSettings } = raw
-  if (!Array.isArray(rawExercises) || !Array.isArray(rawWorkouts) || !Array.isArray(rawBodyLogs) || !isObject(rawSettings)) {
+  if (!Array.isArray(rawExercises) || !Array.isArray(rawWorkouts) || !Array.isArray(rawBodyLogs) ||
+    !isObject(rawSettings)) {
     return fail('必要な項目がありません')
   }
 
@@ -83,7 +84,8 @@ function parseBackup(jsonText: string): ParsedBackup {
   }
 
   const exercises: Exercise[] = rawExercises.map((e) => {
-    if (!isObject(e) || !isString(e.name) || !CATEGORIES.includes(e.category as string) || !TYPES.includes(e.type as string) || typeof e.archived !== 'boolean') {
+    if (!isObject(e) || !isString(e.name) || !CATEGORIES.includes(e.category as string) ||
+      !TYPES.includes(e.type as string) || typeof e.archived !== 'boolean') {
       return fail('種目のデータが不正です')
     }
     return { id: claim(e.id), name: e.name, category: e.category, type: e.type, archived: e.archived } as Exercise
@@ -93,7 +95,8 @@ function parseBackup(jsonText: string): ParsedBackup {
   const workouts: Workout[] = []
   const sets: SetRecord[] = []
   for (const w of rawWorkouts) {
-    if (!isObject(w) || !isNumber(w.startedAt) || !(w.endedAt === null || isNumber(w.endedAt)) || typeof w.note !== 'string' || !Array.isArray(w.sets)) {
+    if (!isObject(w) || !isNumber(w.startedAt) || !(w.endedAt === null || isNumber(w.endedAt)) ||
+      typeof w.note !== 'string' || !Array.isArray(w.sets)) {
       return fail('ワークアウトのデータが不正です')
     }
     const workoutId = claim(w.id)
@@ -115,7 +118,8 @@ function parseBackup(jsonText: string): ParsedBackup {
 
   const dates = new Set<string>()
   const bodyLogs: BodyLog[] = rawBodyLogs.map((b) => {
-    if (!isObject(b) || typeof b.date !== 'string' || !DATE_KEY.test(b.date) || dates.has(b.date) || !isNumber(b.weightKg) || validateWeightKg(b.weightKg)) {
+    if (!isObject(b) || typeof b.date !== 'string' || !DATE_KEY.test(b.date) || dates.has(b.date) ||
+      !isNumber(b.weightKg) || validateWeightKg(b.weightKg)) {
       return fail('体重のデータが不正です')
     }
     dates.add(b.date)
@@ -137,7 +141,8 @@ function parseBackup(jsonText: string): ParsedBackup {
 export async function importData(jsonText: string): Promise<void> {
   const parsed = parseBackup(jsonText)
   await db.transaction('rw', [db.exercises, db.workouts, db.sets, db.bodyLogs, db.settings], async () => {
-    await Promise.all([db.exercises.clear(), db.workouts.clear(), db.sets.clear(), db.bodyLogs.clear(), db.settings.clear()])
+    await Promise.all([db.exercises.clear(), db.workouts.clear(), db.sets.clear(), db.bodyLogs.clear(),
+      db.settings.clear()])
     await db.exercises.bulkAdd(parsed.exercises)
     await db.workouts.bulkAdd(parsed.workouts)
     await db.sets.bulkAdd(parsed.sets)
