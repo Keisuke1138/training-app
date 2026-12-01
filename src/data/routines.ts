@@ -45,6 +45,19 @@ export async function saveRoutine(input: { id?: string; name: string; items: Rou
   })
 }
 
+export async function setRoutineItemTarget(
+  routineId: string, exerciseId: string, field: 'reps' | 'durationSec', value: number,
+): Promise<void> {
+  if (!Number.isInteger(value) || value < 1) throw new Error('目標値が正しくありません')
+  await db.transaction('rw', db.routines, async () => {
+    const routine = await db.routines.get(routineId)
+    const index = routine?.items.findIndex((item) => item.exerciseId === exerciseId) ?? -1
+    if (!routine || index < 0) return
+    routine.items[index] = { ...routine.items[index], [field]: value }
+    await db.routines.put(routine)
+  })
+}
+
 export async function deleteRoutine(id: string): Promise<void> {
   await db.transaction('rw', db.routines, db.schedule, async () => {
     await db.routines.delete(id)

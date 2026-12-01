@@ -3,7 +3,7 @@ import { db } from '../db/db'
 import { ensureSeeded } from '../db/seed'
 import { resetDb } from '../test/resetDb'
 import {
-  applyPreset, deleteRoutine, getRoutine, getSchedule, listRoutines, saveRoutine, setScheduleDay, startFocusWorkout,
+  applyPreset, deleteRoutine, getRoutine, getSchedule, listRoutines, saveRoutine, setRoutineItemTarget, setScheduleDay, startFocusWorkout,
 } from './routines'
 import { listExercises } from './exercises'
 
@@ -75,4 +75,20 @@ test('preset contents, replacement, and missing or archived exercises', async ()
   expect((await listRoutines()).find((r) => r.name === 'ラン30分')?.items).toEqual([])
   await applyPreset('fullbody3')
   expect((await getSchedule()).map((entry) => entry.weekday)).toEqual([0, 2, 4])
+})
+
+test('updates only the first matching target and ignores missing entries', async () => {
+  await ensureSeeded()
+  const exercise = (await listExercises()).find((item) => item.type === 'reps')!
+  const item = { exerciseId: exercise.id, sets: 2, reps: 10 }
+  const routine = await saveRoutine({ name: 'テスト', items: [item, item] })
+  await setRoutineItemTarget(routine.id, exercise.id, 'reps', 12)
+  expect((await getRoutine(routine.id))?.items).toEqual([{ ...item, reps: 12 }, item])
+  await setRoutineItemTarget('missing', exercise.id, 'reps', 15)
+  await setRoutineItemTarget(routine.id, 'missing', 'reps', 15)
+  expect((await getRoutine(routine.id))?.items).toEqual([{ ...item, reps: 12 }, item])
+})
+
+test.each([0, -1, 1.5, NaN, Infinity])('rejects invalid target %s', async (value) => {
+  await expect(setRoutineItemTarget('missing', 'missing', 'reps', value)).rejects.toThrow('目標値が正しくありません')
 })

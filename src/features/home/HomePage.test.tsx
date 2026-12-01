@@ -69,3 +69,23 @@ test('記録中のワークアウトがあれば再開ボタンになる', async
   renderHome()
   expect(await screen.findByRole('button', { name: 'トレーニングを再開' })).toBeInTheDocument()
 })
+
+test('コーチからの助言は最大3件で、コーチのページへ移動できる', async () => {
+  await setSetting('targetWeightKg', 60)
+  await setSetting('targetDate', '2099-01-01')
+  const exercise = await addExercise({ name: '腕立て', category: 'bodyweight', type: 'reps' })
+  const now = new Date()
+  now.setHours(0, 0, 0, 0)
+  for (let offset = 0; offset < 4; offset++) {
+    const date = new Date(now)
+    date.setDate(date.getDate() - offset)
+    const workout = await startWorkout(date.getTime())
+    for (let i = 0; i < 6; i++) await addSet(workout.id, exercise.id, { reps: 10 })
+    await finishWorkout(workout.id, date.getTime() + 1000)
+  }
+  await setSetting('weeklyWorkoutTarget', 1)
+  renderHome()
+  const region = await screen.findByRole('region', { name: 'コーチから' })
+  expect(within(region).getAllByRole('listitem')).toHaveLength(3)
+  expect(within(region).getByRole('link', { name: 'コーチのページ' })).toHaveAttribute('href', '/coach')
+})

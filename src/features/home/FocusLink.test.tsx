@@ -8,5 +8,7 @@ test('ホームに部位から選ぶリンクがある', async () => {
   await resetDb()
   await ensureSeeded()
   render(<MemoryRouter><HomePage /></MemoryRouter>)
-  expect(await screen.findByRole('link', { name: '部位から選ぶ' })).toHaveAttribute('href', '/focus')
+  expect((await screen.findAllByRole('link', { name: '部位から選ぶ' })).map((link) => link.getAttribute('href')))
+    .toEqual(['/focus', '/focus'])
 })
+

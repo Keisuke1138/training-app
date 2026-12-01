@@ -7,7 +7,7 @@ import RoutineItems from '../plan/RoutineItems'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate } from 'react-router-dom'
-import { latestBodyLog } from '../../data/body'
+import { listBodyLogs } from '../../data/body'
 import { getSettings } from '../../data/settings'
 import { getActiveWorkout, listAllSets, listFinishedWorkouts } from '../../data/workouts'
 import { bmi, daysUntil, toDateKey, weeklyProgress, weightToGo, workoutDurationSec } from '../../domain/calc'
@@ -15,6 +15,8 @@ import { activeDateKeys, currentStreak } from '../../domain/stats'
 import { formatDate, formatDuration } from '../../domain/format'
 import Button from '../../ui/Button'
 import SectionHeading from '../../ui/SectionHeading'
+import { buildAdvice } from '../../domain/coach'
+import AdviceList from '../coach/AdviceList'
 import WeightEntry from '../body/WeightEntry'
 
 export default function HomePage() {
@@ -23,7 +25,7 @@ export default function HomePage() {
     routines: await listRoutines(),
     schedule: await getSchedule(),
     exercises: await listExercises({ includeArchived: true }),
-    body: await latestBodyLog(),
+    bodyLogs: await listBodyLogs(),
     settings: await getSettings(),
     active: await getActiveWorkout(),
     workouts: await listFinishedWorkouts(),
@@ -33,11 +35,12 @@ export default function HomePage() {
   const [now] = useState(() => new Date())
   const today = toDateKey(now)
   const {
-    body,
     settings,
     workouts,
     sets
-  } = data ?? { body: undefined, settings: {}, workouts: [], sets: [] }
+  } = data ?? { settings: {}, workouts: [], sets: [] }
+  const body = data?.bodyLogs[0]
+  const advice = data ? buildAdvice({ ...data, now }).slice(0, 3) : []
   const plan = todayPlan(data?.schedule ?? [], data?.routines ?? [], workouts, now)
   const progress = weeklyPlanProgress(data?.schedule ?? [], workouts, now)
   const week = weeklyProgress(workouts, sets, now)
@@ -66,6 +69,11 @@ export default function HomePage() {
             .then(() => navigate('/session'))}>このメニューで開始</Button>}
         </>
       )}
+    </section>
+    <section aria-label="コーチから" className="space-y-2 rounded-xl bg-slate-800 p-4">
+      <SectionHeading>コーチから</SectionHeading>
+      {advice.length ? <AdviceList advice={advice} /> : <p>いまは特にありません。この調子で続けましょう</p>}
+      <Link className="inline-flex min-h-11 items-center text-emerald-400" to="/coach">コーチのページ</Link>
     </section>
     <Link
       className="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-500 bg-slate-700 px-4"
