@@ -39,7 +39,8 @@ test('adjusts the routine target and removes the advice', async () => {
   const exercise = await addExercise({ name: '腕立て伏せ', category: 'bodyweight', type: 'reps' })
   const routine = await saveRoutine({ name: 'メニュー', items: [{ exerciseId: exercise.id, sets: 2, reps: 10 }] })
   const today = new Date()
-  today.setHours(8, 0, 0, 0)
+  // Start of the day, so the workout is never in the future whatever time the test runs.
+  today.setHours(0, 0, 0, 0)
   for (const offset of [1, 0]) {
     const date = new Date(today)
     date.setDate(date.getDate() - offset)
